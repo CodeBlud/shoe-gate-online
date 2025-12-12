@@ -36,11 +36,17 @@ const ORDER_DESTINATION = 'Hayden4822@gmail.com';
 const transporter = nodemailer.createTransport({
   host: 'in-v3.mailjet.com',
   port: 587,
-  secure: false,
+  secure: false, // must be false for 587
   auth: {
     user: MAILJET_SMTP_USER,
     pass: MAILJET_SMTP_PASS
-  }
+  },
+  tls: {
+    rejectUnauthorized: false
+  },
+  connectionTimeout: 10000,
+  greetingTimeout: 10000,
+  socketTimeout: 10000
 });
 
 // Test SMTP connection on startup
