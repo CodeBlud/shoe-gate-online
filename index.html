@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Order Shoes</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f4f4f5;
+      margin: 0;
+      padding: 0;
+    }
+
+    .wrap {
+      max-width: 480px;
+      margin: 24px auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 12px rgba(0,0,0,0.06);
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    label {
+      font-weight: 600;
+      font-size: 0.95rem;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 12px;
+      border-radius: 4px;
+      border: 1px solid #d4d4d8;
+      font-size: 1rem;
+      box-sizing: border-box;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 70px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 6px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 700;
+      background: #111827;
+      color: white;
+      cursor: pointer;
+    }
+
+    .error {
+      display: none;
+      color: #b91c1c;
+      margin-bottom: 10px;
+    }
+
+    .success {
+      display: none;
+      color: #065f46;
+      margin-bottom: 10px;
+    }
+
+    .bank-box {
+      display: none;
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 6px;
+      background: #ecfdf5;
+      border: 1px solid #bbf7d0;
+      font-size: 0.95rem;
+    }
+
+    .small {
+      font-size: 0.85rem;
+      color: #4b5563;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <h1>Order Your Shoes</h1>
+
+    <div id="error" class="error"></div>
+    <div id="success" class="success"></div>
+
+    <form id="orderForm">
+      <label>Full name</label>
+      <input id="name" required />
+
+      <label>Phone number</label>
+      <input id="phone" required />
+
+      <label>Shoe model</label>
+      <select id="shoeName" required>
+        <option value="">Select shoe</option>
+
+        <optgroup label="Air Jordan">
+          <option>Air Jordan 1</option>
+          <option>Air Jordan 3</option>
+          <option>Air Jordan 4</option>
+          <option>Air Jordan 5</option>
+          <option>Air Jordan 6</option>
+          <option>Air Jordan 11</option>
+          <option>Air Jordan Spizike</option>
+        </optgroup>
+
+        <optgroup label="Air Max">
+          <option>Air Max 90</option>
+          <option>Air Max 95</option>
+          <option>Air Max 97</option>
+          <option>Air Max Plus (TN)</option>
+        </optgroup>
+
+        <optgroup label="Air Force">
+          <option>Air Force 1 Low</option>
+          <option>Air Force 1 Mid</option>
+          <option>Air Force 1 High</option>
+        </optgroup>
+      </select>
+
+      <label>Shoe colour</label>
+      <input id="shoeColour" required />
+
+      <label>Shoe size (US)</label>
+      <select id="shoeSize" required>
+        <option value="">Select size</option>
+        <option>US 7</option>
+        <option>US 8</option>
+        <option>US 9</option>
+        <option>US 10</option>
+        <option>US 11</option>
+        <option>US 12</option>
+      </select>
+
+      <label>Delivery address</label>
+      <textarea id="address" required></textarea>
+
+      <label>Total to pay (NZD)</label>
+      <input id="amount" placeholder="e.g. 180 or RunTest.1ReceiveCheck" required />
+
+      <button type="button" id="submitBtn">Show bank details</button>
+    </form>
+
+    <div id="bankBox" class="bank-box">
+      <p><strong>Pay to:</strong> H L SAMUEL</p>
+      <p><strong>Account:</strong> 12-3031-0250049-50</p>
+      <p><strong>Amount:</strong> $<span id="outAmount"></span></p>
+      <p><strong>Reference:</strong> <span id="outRef"></span></p>
+      <p class="small">Your order is emailed once submitted.</p>
+    </div>
+  </div>
+
+<script>
+const TEST_CODE = "RunTest.1ReceiveCheck";
+
+document.getElementById("submitBtn").onclick = async () => {
+  const error = document.getElementById("error");
+  const success = document.getElementById("success");
+  error.style.display = success.style.display = "none";
+
+  const name = nameEl.value.trim();
+  const phone = phoneEl.value.trim();
+  const shoeName = shoeNameEl.value;
+  const shoeColour = shoeColourEl.value.trim();
+  const shoeSize = shoeSizeEl.value;
+  const address = addressEl.value.trim();
+  const amountRaw = amountEl.value.trim();
+
+  if (!name || !phone || !shoeName || !shoeColour || !shoeSize || !address || !amountRaw) {
+    error.textContent = "Please fill in all fields.";
+    error.style.display = "block";
+    return;
+  }
+
+  const testMode = amountRaw === TEST_CODE;
+  const amountDisplay = testMode ? "TEST ONLY" : amountRaw;
+  const reference = testMode ? "TEST-" + Date.now().toString().slice(-6) : name.split(" ").pop().toUpperCase();
+
+  outAmount.textContent = amountDisplay;
+  outRef.textContent = reference;
+  bankBox.style.display = "block";
+
+  try {
+    await fetch("/api/order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name,
+        phone,
+        shoeName,
+        shoeColour,
+        shoeSize,
+        address,
+        amountDisplay,
+        reference,
+        testMode
+      })
+    });
+
+    success.textContent = testMode ? "Test order sent." : "Order submitted.";
+    success.style.display = "block";
+  } catch {
+    error.textContent = "Failed to send order.";
+    error.style.display = "block";
+  }
+};
+
+const nameEl = document.getElementById("name");
+const phoneEl = document.getElementById("phone");
+const shoeNameEl = document.getElementById("shoeName");
+const shoeColourEl = document.getElementById("shoeColour");
+const shoeSizeEl = document.getElementById("shoeSize");
+const addressEl = document.getElementById("address");
+const amountEl = document.getElementById("amount");
+const bankBox = document.getElementById("bankBox");
+const outAmount = document.getElementById("outAmount");
+const outRef = document.getElementById("outRef");
+</script>
+
+</body>
+</html>
